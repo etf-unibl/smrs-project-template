@@ -1,0 +1,29 @@
+name: Requirement / feature
+description: New or changed software requirement
+labels: [requirement]
+body:
+  - type: input
+    id: reqid
+    attributes:
+      label: Requirement ID
+      placeholder: SWR-PUMP-004
+    validations: { required: true }
+  - type: textarea
+    id: text
+    attributes:
+      label: Requirement text (EARS)
+      placeholder: "When <trigger>, the <system> shall <response>."
+    validations: { required: true }
+  - type: input
+    id: parent
+    attributes:
+      label: Derived from (SYS-... / hazard / safety function)
+  - type: dropdown
+    id: integrity
+    attributes:
+      label: Integrity
+      options: [QM, SIL 1, SIL 2, SIL 3]
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria / test idea

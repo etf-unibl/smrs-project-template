@@ -1,0 +1,26 @@
+# Local inference server for AI-assisted work (Session 8) (llama.cpp, OpenAI-compatible API on :8080).
+#
+# PIN THE IMAGE: after the first pull run
+#   docker inspect --format "{{index .RepoDigests 0}}" ghcr.io/ggml-org/llama.cpp:server
+# and replace the image line with the printed name@sha256:... digest. Record it in aiw.toml.
+#
+# GPU (NVIDIA): use image tag "server-cuda" and uncomment the deploy section.
+services:
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    ports:
+      - "127.0.0.1:8080:8080"          # local only - no exposure to the network
+    volumes:
+      - ./models:/models:ro           # model files are read-only for the server
+    command: >
+      -m /models/qwen2.5-coder-7b-instruct-q4_k_m.gguf
+      --host 0.0.0.0 --port 8080
+      --ctx-size 8192
+      --parallel 1
+      --seed 42
+    # --parallel 1: one slot, no cross-request batching -> reproducible greedy decoding
+    restart: unless-stopped
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]

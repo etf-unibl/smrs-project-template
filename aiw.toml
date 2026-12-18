@@ -1,0 +1,25 @@
+# aiw configuration - the ONLY place where model, server and paths are defined.
+# Changing anything here is a change of your AI toolchain: review it like code.
+
+[server]
+base_url = "http://localhost:8080/v1"   # OpenAI-compatible endpoint (llama.cpp / vLLM / Ollama)
+api_key_env = "AIW_API_KEY"
+timeout_s = 900
+
+[model]
+name = "qwen2.5-coder-7b-instruct-q4_k_m"
+file = "models/qwen2.5-coder-7b-instruct-q4_k_m.gguf"
+url  = "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf"
+lock = "models.lock"                    # written by `aiw model fetch`, COMMIT IT
+require_lock = true
+
+[engine]
+name = "llama.cpp server"
+image = "ghcr.io/ggml-org/llama.cpp:server"   # replace by the @sha256 digest you run
+
+[paths]
+prompts = "prompts"
+coding_rules = "prompts/coding-rules.md"
+log = "ai-log"
+offline = "offline"
+requirements_glob = "docs/01-requirements.md"

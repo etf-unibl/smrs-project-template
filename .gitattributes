@@ -1,0 +1,5 @@
+* text=auto eol=lf
+# audit evidence is hashed byte-exact: never convert line endings
+ai-log/** -text
+offline/** -text
+*.gguf binary

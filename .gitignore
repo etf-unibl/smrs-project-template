@@ -1,0 +1,9 @@
+build/
+models/
+*.gguf
+*.part
+ai-log/experiments/
+ai-log/eval/
+ai-log/regenerate/
+__pycache__/
+.vscode/

@@ -1,0 +1,6 @@
+// Project-wide MISRA deviations / cppcheck suppressions.
+// Every line MUST reference a deviation record (DEV-xxx) in the documentation.
+// Format: <error id>[:<file>[:<line>]]
+//
+// DEV-001 (example) Rule 15.5 single point of exit - disapplied in MISRA C:2025, not enforced.
+misra-c2012-15.5

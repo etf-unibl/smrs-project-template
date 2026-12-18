@@ -1,0 +1,28 @@
+name: Defect
+description: Something does not behave as required
+labels: [defect]
+body:
+  - type: input
+    id: req
+    attributes:
+      label: Violated requirement ID
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed vs. expected behaviour
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce (environment, commit)
+  - type: dropdown
+    id: found
+    attributes:
+      label: Found by
+      options: [unit test, static analysis, review, integration test, system test, field/demo]
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety relevance
+      options:
+        - label: Affects a safety function (update docs/05-safety-analysis.md)

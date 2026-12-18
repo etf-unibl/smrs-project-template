@@ -1,0 +1,5 @@
+# Every change needs a review from the other team member.
+# Uncomment and replace with your GitHub user names. GitHub then requests the review automatically
+# when a pull request is opened. It does not block the merge (no branch protection for private
+# repositories on GitHub Free), so waiting for the review is a team rule, see README.md.
+# *  @<your-handle> @<teammate-handle>
