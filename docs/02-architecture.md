@@ -6,7 +6,8 @@
 
 ```mermaid
 flowchart LR
-  Operator((Operator)) -- sees --> LED[Status LED]
+  Operator((Operator)) -- sees --> LED[Status and warning LED]
+  Sensor[Example sensor] --> FW
   subgraph Device
     FW[Firmware]
   end
@@ -19,25 +20,32 @@ flowchart LR
 flowchart TB
   subgraph Application["Application (src/app)"]
     HB[heartbeat]
+    LM[limit_monitor]
   end
   subgraph Drivers["Drivers (src/drivers)"]
     D[ ]
   end
   subgraph HAL["HAL interfaces (src/hal)"]
     GPIO[hal_gpio.h]
+    SENS[hal_sensor.h]
   end
   subgraph Platform["Platform (platform/host or platform/target)"]
     PH[hal_gpio_host.c]
-    PT[hal_gpio_target.c, startup, main]
+    PT[hal_gpio_target.c, console, startup, main]
+    PS[platform/sim: sim_sensors.c]
   end
   HB --> GPIO
+  LM --> GPIO
+  LM --> SENS
   GPIO -. implemented by .-> PH
   GPIO -. implemented by .-> PT
+  SENS -. implemented by .-> PS
 ```
 
 | Component | Responsibility | Requirements | Integrity |
 |---|---|---|---|
 | heartbeat | Liveness indication | SWR-HB-001, SWR-HB-002 | QM |
+| limit_monitor (example) | Warning above a sensor limit | SWR-LM-001 to SWR-LM-004 | QM |
 
 *Rules: dependencies point downwards only. The application never touches registers. Every HAL
 interface has a host implementation or a fake, so all application code can be unit-tested.*
@@ -51,7 +59,7 @@ interface has a host implementation or a fake, so all application code can be un
 | Task / ISR | Trigger / period | Priority | WCET (measured / estimated) | Deadline |
 |---|---|---|---|---|
 | SysTick ISR | 1 ms | highest | | 1 ms |
-| main loop: `hb_tick_1ms` | 1 ms | – | | 1 ms |
+| main loop: `hb_tick_1ms`, `lm_tick_1ms` | 1 ms | – | | 1 ms |
 
 *If you use an RTOS: response-time analysis or utilisation test for the task set.*
 

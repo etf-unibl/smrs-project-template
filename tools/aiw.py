@@ -457,6 +457,36 @@ def check_record(rec_path: str, at: str | None = None) -> list[str]:
     return errs
 
 
+EXTERNAL_FIELDS = ("Tool", "Model", "Task", "Accepted", "Changed", "Checked")
+
+
+def external_fields(text: str) -> dict:
+    """'- Field: text' lines of an external AI record; a field may continue on indented lines."""
+    fields, cur = {}, None
+    for line in text.splitlines():
+        m = re.match(r"- (\w+):\s*(.*)$", line)
+        if m:
+            cur = m.group(1)
+            fields.setdefault(cur, m.group(2).strip())
+        elif cur and line.startswith((" ", "\t")) and line.strip():
+            fields[cur] = f"{fields[cur]} {line.strip()}".strip()
+        else:
+            cur = None
+    return fields
+
+
+def check_external(rec_path: str, at: str, tool: str | None = None) -> list[str]:
+    """Record of an external AI tool (written by the student): it exists and every field is filled in."""
+    res = subprocess.run(["git", "show", f"{at}:{rec_path}"], cwd=ROOT, capture_output=True)
+    if res.returncode != 0:
+        return [f"external AI record {rec_path} not found"]
+    fields = external_fields(res.stdout.decode("utf-8", errors="replace"))
+    errs = [f"{rec_path}: '{k}' is empty or missing" for k in EXTERNAL_FIELDS if not fields.get(k)]
+    if tool and fields.get("Tool") and tool.lower() != fields["Tool"].lower():
+        errs.append(f"{rec_path}: Tool is '{fields['Tool']}', but the commit says AI-Tool '{tool}'")
+    return errs
+
+
 def load_record(rec_path: str, at: str) -> dict | None:
     res = subprocess.run(["git", "show", f"{at}:{rec_path}"], cwd=ROOT, capture_output=True)
     try:
@@ -468,23 +498,40 @@ def load_record(rec_path: str, at: str) -> dict | None:
 def cmd_verify(args, cfg) -> None:
     shas = git("rev-list", "--no-merges", args.range).split()
     errors, ai_commits, referenced = [], 0, set()
+    external_ok = cfg.get("policy", {}).get("external_tools", False)
+    external_commits, external_logs = 0, set()
     for sha in shas:
         msg = git("log", "-1", "--format=%B", sha)
         tr = {k: v.strip() for k, v in TRAILER_RE.findall(msg)}
         subject = msg.splitlines()[0] if msg else ""
         if tr.get("AI-Assisted", "").lower() in ("yes", "true"):
             ai_commits += 1
+            logs = [x for x in re.split(r"[,\s]+", tr.get("AI-Log", "")) if x]
+            if "AI-Tool" in tr or any(x.endswith(".md") for x in logs):
+                # external tool (Claude Code, Copilot, ...): declared by the student, not replayable
+                external_commits += 1
+                if not external_ok:
+                    errors.append(f"{sha[:8]} '{subject}': external AI tools are not allowed in this repository, use aiw")
+                for k in ("AI-Tool", "AI-Model", "AI-Log"):
+                    if k not in tr:
+                        errors.append(f"{sha[:8]} '{subject}': missing trailer {k}")
+                for log in logs:
+                    if log.endswith(".json"):
+                        errors.append(f"{sha[:8]} '{subject}': aiw and an external tool in one commit - use separate commits")
+                    else:
+                        external_logs.add(log)
+                        errors += [f"{sha[:8]}: {e}" for e in check_external(log, sha, tr.get("AI-Tool"))]
+                continue
             for k in ("AI-Model", "AI-Prompt", "AI-Log"):
                 if k not in tr:
                     errors.append(f"{sha[:8]} '{subject}': missing trailer {k}")
             recs = []
-            for log in re.split(r"[,\s]+", tr.get("AI-Log", "")):
-                if log:
-                    referenced.add(log)
-                    errors += [f"{sha[:8]}: {e}" for e in check_record(log, at=sha)]
-                    rec = load_record(log, at=sha)
-                    if rec:
-                        recs.append(rec)
+            for log in logs:
+                referenced.add(log)
+                errors += [f"{sha[:8]}: {e}" for e in check_record(log, at=sha)]
+                rec = load_record(log, at=sha)
+                if rec:
+                    recs.append(rec)
             # the trailers must describe the recorded generation(s), not just be present
             if recs and "AI-Prompt" in tr and tr["AI-Prompt"] not in {r.get("prompt_id") for r in recs}:
                 errors.append(f"{sha[:8]} '{subject}': AI-Prompt '{tr['AI-Prompt']}' does not match the audit record(s)")
@@ -495,7 +542,10 @@ def cmd_verify(args, cfg) -> None:
     # evidence must still be intact at HEAD (catches later edits of archived outputs)
     for log in sorted(referenced):
         errors += [f"HEAD: {e}" for e in check_record(log, at="HEAD")]
-    print(f"checked {len(shas)} commits, {ai_commits} AI-assisted")
+    for log in sorted(external_logs):
+        errors += [f"HEAD: {e}" for e in check_external(log, "HEAD")]
+    detail = f" ({ai_commits - external_commits} aiw, {external_commits} external)" if external_commits else ""
+    print(f"checked {len(shas)} commits, {ai_commits} AI-assisted{detail}")
     if errors:
         print("\n".join("  FAIL " + e for e in errors))
         sys.exit(1)

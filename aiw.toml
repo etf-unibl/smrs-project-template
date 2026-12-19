@@ -17,6 +17,9 @@ require_lock = true
 name = "llama.cpp server"
 image = "ghcr.io/ggml-org/llama.cpp:server"   # replace by the @sha256 digest you run
 
+[policy]
+external_tools = true                   # declared use of Claude Code, Copilot, ... (README, "AI-assisted work")
+
 [paths]
 prompts = "prompts"
 coding_rules = "prompts/coding-rules.md"

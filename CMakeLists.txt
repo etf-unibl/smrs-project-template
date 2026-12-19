@@ -10,14 +10,18 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Platform-independent sources (application + drivers). Add your modules here.
 set(APP_SOURCES
     src/app/heartbeat.c
+    src/app/limit_monitor.c
 )
 set(APP_INCLUDES src/app src/hal src/drivers)
+# Simulated sensors (implement hal_sensor.h), used on the host and in QEMU. Not part of the product.
+set(SIM_SOURCES platform/sim/sim_sensors.c)
 
 if(CMAKE_CROSSCOMPILING)
   # ------------------------------------------------------------ target firmware
-  add_executable(firmware.elf ${APP_SOURCES}
-      platform/target/startup.c platform/target/main.c platform/target/hal_gpio_target.c)
-  target_include_directories(firmware.elf PRIVATE ${APP_INCLUDES})
+  add_executable(firmware.elf ${APP_SOURCES} ${SIM_SOURCES}
+      platform/target/startup.c platform/target/main.c platform/target/hal_gpio_target.c
+      platform/target/console_target.c)
+  target_include_directories(firmware.elf PRIVATE ${APP_INCLUDES} platform/sim)
   target_compile_options(firmware.elf PRIVATE -Wall -Wextra -Werror -Os -g)
   target_link_options(firmware.elf PRIVATE -T${CMAKE_SOURCE_DIR}/platform/target/mps2_an385.ld
                       -Wl,-Map=firmware.map -Wl,--print-memory-usage)
@@ -42,8 +46,8 @@ if(NOT fff_POPULATED)
 endif()
 
 # Host simulation of the application
-add_executable(app-host ${APP_SOURCES} platform/host/main.c platform/host/hal_gpio_host.c)
-target_include_directories(app-host PRIVATE ${APP_INCLUDES})
+add_executable(app-host ${APP_SOURCES} ${SIM_SOURCES} platform/host/main.c platform/host/hal_gpio_host.c)
+target_include_directories(app-host PRIVATE ${APP_INCLUDES} platform/sim)
 target_compile_options(app-host PRIVATE ${SMRS_WARNINGS})
 if(ENABLE_COVERAGE)
   # app-host contains every module, so a module without any unit test counts as 0 % covered
@@ -51,17 +55,18 @@ if(ENABLE_COVERAGE)
   target_link_options(app-host PRIVATE --coverage)
 endif()
 
-# Unit tests: one executable per test/unit/test_<module>[__<variant>].c, linked with src/**/<module>.c.
+# Unit tests: one executable per test/unit/test_<module>[__<variant>].c, linked with src/**/<module>.c
+# (or platform/sim/<module>.c for the simulated sensors).
 # The HAL is NOT linked - tests provide fakes (link seam).
 file(GLOB UNIT_TESTS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/test/unit/test_*.c)
 foreach(t IN LISTS UNIT_TESTS)
   get_filename_component(name ${t} NAME_WE)
   string(REGEX REPLACE "^test_" "" module ${name})
   string(REGEX REPLACE "__.*$" "" module ${module})   # test_<module>__<variant>.c
-  file(GLOB_RECURSE module_src ${CMAKE_SOURCE_DIR}/src/*/${module}.c)
+  file(GLOB_RECURSE module_src ${CMAKE_SOURCE_DIR}/src/*/${module}.c ${CMAKE_SOURCE_DIR}/platform/sim/${module}.c)
   add_unity_test(NAME ${name} TEST test/unit/${name}.c
                  SOURCES ${module_src}
-                 INCLUDES ${APP_INCLUDES} test/support ${fff_SOURCE_DIR})
+                 INCLUDES ${APP_INCLUDES} platform/sim test/support ${fff_SOURCE_DIR})
 endforeach()
 
 set(SMRS_MISRA_PATHS ${CMAKE_SOURCE_DIR}/src)

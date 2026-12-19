@@ -13,6 +13,7 @@
 typedef enum
 {
     HAL_PIN_STATUS_LED = 0,
+    HAL_PIN_WARNING_LED,
     HAL_PIN_COUNT
 } hal_pin_t;
 

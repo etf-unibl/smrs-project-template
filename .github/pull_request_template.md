@@ -13,7 +13,8 @@
 - [ ] `cmake --build --preset host-debug --target coverage misra format-check trace` passes locally
 - [ ] New MISRA deviations are recorded in `docs/06-coding-standard.md` (DEV-xxx)
 - [ ] Safety-relevant change? `docs/05-safety-analysis.md` updated (FMEA / safety mechanisms)
-- [ ] AI used? Only via `tools/aiw.py`; commits carry `AI-Assisted/AI-Model/AI-Prompt/AI-Log` trailers
+- [ ] AI used? Declared with commit trailers and a record in `ai-log/` (aiw or external tool, see README); no external
+      tool for safety mechanisms and their tests
 - [ ] Design docs (`02`/`03`) still match the code
 
 ## Review (reviewer ≠ author)

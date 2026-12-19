@@ -32,3 +32,4 @@ Note on grading: the CI gate is the minimum. For full marks in the project revie
 | ID | Procedure | Requirement(s) | Result |
 |---|---|---|---|
 | IT-001 | Run the firmware in QEMU for 3 s and observe "LED on/off" every 500 ms | SYS-HB-001 | |
+| IT-002 | Run the firmware in QEMU, type `example 900`: "Warning LED on" follows within 200 ms (time stamps in the output); type `example 800`: "Warning LED off" | SYS-LM-001 | |
